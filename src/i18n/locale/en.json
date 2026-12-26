@@ -347,6 +347,7 @@
   "components.RequestModal.QuotaDisplay.season": "year",
   "components.RequestModal.QuotaDisplay.seasonlimit": "{limit, plural, one {year} other {years}}",
   "components.RequestModal.alreadyrequested": "Already Requested",
+  "components.RequestModal.alreadyrequested": "<strong>{title}</strong> was already requested.",
   "components.RequestModal.approve": "Approve Request",
   "components.RequestModal.cancel": "Cancel Request",
   "components.RequestModal.errorediting": "Something went wrong while editing the request.",
