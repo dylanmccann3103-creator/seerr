@@ -188,6 +188,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
           profileId,
           rootFolderPath,
           tags,
+          searchNow: settings.searchOnRequest,
         });
         if (result.status === 'not_found') {
           throw new Error('Niet gevonden op StashDB');

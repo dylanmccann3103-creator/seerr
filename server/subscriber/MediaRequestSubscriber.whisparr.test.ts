@@ -4,6 +4,7 @@ import type {
   WhisparrSite,
 } from '@server/api/servarr/whisparr';
 import WhisparrAPI from '@server/api/servarr/whisparr';
+import WhisparrV3API from '@server/api/servarr/whisparr-v3';
 import Tpdb from '@server/api/tpdb';
 import {
   MediaRequestStatus,
@@ -68,6 +69,9 @@ for (const [name, impl] of [
       _id: Number(sceneId),
       title: 'Scene',
       site_id: SITE_ID,
+      links: [
+        'https://stashdb.org/scenes/3fa85f64-5717-4562-b3fc-2c963f66afa6',
+      ],
     }),
   ],
   [
@@ -85,6 +89,22 @@ for (const [name, impl] of [
   });
 }
 mock.method(MediaRequest, 'sendNotification', async () => undefined);
+let existingV3: { id?: number; hasFile?: boolean } = {};
+mock.method(
+  WhisparrV3API.prototype,
+  'getSceneByStashId',
+  async () => existingV3
+);
+const addSceneV3 = mock.method(
+  WhisparrV3API.prototype,
+  'addScene',
+  async () => ({ id: 9, hasFile: false })
+);
+const searchSceneV3 = mock.method(
+  WhisparrV3API.prototype,
+  'searchScene',
+  async () => undefined
+);
 
 setupTestDb();
 
@@ -121,6 +141,39 @@ describe('Whisparr request flow', () => {
     monitorEpisodes.mock.resetCalls();
     searchEpisodes.mock.resetCalls();
   });
+
+  for (const [name, existing] of [
+    ['new', {}],
+    ['known but not downloaded', { id: 9, hasFile: false }],
+  ] as const) {
+    it(`v3 request searches a ${name} scene`, async () => {
+      const settings = getSettings();
+      settings.whisparr.apiVersion = 'v3';
+      settings.whisparr.searchOnRequest = true;
+      settings.whisparr.searchOnAddV3 = false;
+      existingV3 = existing;
+      addSceneV3.mock.resetCalls();
+      searchSceneV3.mock.resetCalls();
+
+      try {
+        await MediaRequest.request(
+          { mediaId: SCENE_ID, mediaType: MediaType.SCENE },
+          await admin()
+        );
+      } finally {
+        settings.whisparr.apiVersion = 'v2';
+      }
+
+      if (existing.hasFile === undefined) {
+        const [options] = addSceneV3.mock.calls[0].arguments as unknown as [
+          { searchNow: boolean },
+        ];
+        assert.equal(options.searchNow, true);
+      } else {
+        assert.equal(searchSceneV3.mock.callCount(), 1);
+      }
+    });
+  }
 
   it('auto-approved scene request adds the site unmonitored and monitors one episode', async () => {
     const request = await MediaRequest.request(
