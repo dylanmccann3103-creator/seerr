@@ -136,6 +136,11 @@ class Tpdb extends ExternalAPI {
     );
   }
 
+  // A 429 is usually gone within seconds; don't turn it into an error page.
+  protected async get<T>(...args: Parameters<ExternalAPI['get']>): Promise<T> {
+    return retryRateLimited(() => super.get<T>(...args), 3000, 4);
+  }
+
   // Text search and the discover filters combine freely on /scenes.
   public searchScenes = async ({
     query,
