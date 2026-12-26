@@ -78,6 +78,23 @@ interface SearchOptions extends PageOptions {
   query: string;
 }
 
+let allTagsLoading: Promise<TpdbTag[]> | undefined;
+
+export const retryRateLimited = async <T>(
+  call: () => Promise<T>,
+  waitMs = 15_000,
+  attempts = 6
+): Promise<T> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (e.response?.status !== 429 || attempt >= attempts) throw e;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  }
+};
+
 // ThePornDB (TPDB) metadata client, the Whisparr-side equivalent of TheMovieDb.
 // Base https://api.theporndb.net, auth is `Authorization: Bearer <key>` rather
 // than a query param like TMDB.
@@ -237,22 +254,25 @@ class Tpdb extends ExternalAPI {
 
   // TPDB's tag search matches whole words only ("gam" finds nothing), so the
   // tags route searches this full, cached list instead. ~2650 tags, 89 pages.
-  public getAllTags = async (): Promise<TpdbTag[]> => {
-    const key = 'tags:all';
+  // One page at a time: ~89 parallel requests trip TPDB's 429 and lose the lot.
+  public getAllTags = (): Promise<TpdbTag[]> => {
     const cache = cacheManager.getCache('tpdb').data;
-    const cached = cache.get<TpdbTag[]>(key);
-    if (cached) {
-      return cached;
-    }
-    const first = await this.getTags({ page: 1 });
-    const rest = await Promise.all(
-      Array.from({ length: first.meta.last_page - 1 }, (_, i) =>
-        this.getTags({ page: i + 2 })
-      )
-    );
-    const all = [first, ...rest].flatMap((r) => r.data);
-    cache.set(key, all, 86400);
-    return all;
+    const cached = cache.get<TpdbTag[]>('tags:all');
+    if (cached) return Promise.resolve(cached);
+
+    allTagsLoading ??= (async () => {
+      const all: TpdbTag[] = [];
+      let lastPage = 1;
+      for (let page = 1; page <= lastPage; page++) {
+        const res = await retryRateLimited(() => this.getTags({ page }));
+        lastPage = res.meta.last_page;
+        all.push(...res.data);
+      }
+      cache.set('tags:all', all, 86400);
+      return all;
+    })().finally(() => (allTagsLoading = undefined));
+
+    return allTagsLoading;
   };
 
   public getTags = async ({
