@@ -90,6 +90,10 @@ export async function sendSceneToWhisparrV3({
 
   const existing = await api.getSceneByStashId(stashId);
   if (existing?.id) {
+    // A request for a scene Whisparr knows but never downloaded must still search.
+    if (searchNow && !existing.hasFile) {
+      await api.searchScene(existing.id);
+    }
     return {
       status: 'skipped',
       externalServiceId: existing.id,
