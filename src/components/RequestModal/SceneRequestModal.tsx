@@ -27,6 +27,7 @@ const messages = defineMessages('components.RequestModal', {
   requestfrom: "{username}'s request is pending approval.",
   requestApproved: 'Request for <strong>{title}</strong> approved!',
   requesterror: 'Something went wrong while submitting the request.',
+  alreadyrequested: '<strong>{title}</strong> was already requested.',
   pendingapproval: 'Your request is pending approval.',
 });
 
@@ -94,11 +95,30 @@ const SceneRequestModal = ({
           { appearance: 'success', autoDismiss: true }
         );
       }
-    } catch {
-      addToast(intl.formatMessage(messages.requesterror), {
-        appearance: 'error',
-        autoDismiss: true,
-      });
+    } catch (e) {
+      // A stale card can still offer Request for a scene already requested.
+      if (axios.isAxiosError(e) && e.response?.status === 409) {
+        onComplete?.(
+          hasAutoApprove ? MediaStatus.PROCESSING : MediaStatus.PENDING
+        );
+        addToast(
+          <span>
+            {intl.formatMessage(messages.alreadyrequested, {
+              title: data?.title,
+              strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
+            })}
+          </span>,
+          { appearance: 'info', autoDismiss: true }
+        );
+      } else {
+        const reason = axios.isAxiosError(e) && e.response?.data?.message;
+        addToast(
+          [intl.formatMessage(messages.requesterror), reason]
+            .filter(Boolean)
+            .join(' '),
+          { appearance: 'error', autoDismiss: true }
+        );
+      }
     } finally {
       setIsUpdating(false);
     }

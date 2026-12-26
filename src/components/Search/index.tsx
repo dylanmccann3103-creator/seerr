@@ -9,6 +9,7 @@ import {
   sceneSortOptions,
 } from '@app/components/Discover/constants';
 import SceneFilterSlideover from '@app/components/Discover/SceneFilterSlideover';
+import TagHistory from '@app/components/TagHistory';
 import useDiscover from '@app/hooks/useDiscover';
 import { useUpdateQueryParams } from '@app/hooks/useUpdateQueryParams';
 import ErrorPage from '@app/pages/_error';
@@ -70,6 +71,7 @@ const Search = () => {
   return (
     <>
       <PageTitle title={intl.formatMessage(messages.search)} />
+      <TagHistory tags={tags} />
       <div className="mb-4 mt-1 flex flex-col justify-between lg:flex-row lg:items-end">
         <Header>{intl.formatMessage(messages.searchresults)}</Header>
         <div className="mt-2 flex flex-grow flex-col sm:flex-row lg:flex-grow-0">
