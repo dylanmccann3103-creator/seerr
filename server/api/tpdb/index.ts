@@ -7,8 +7,10 @@ import type {
   TpdbSite,
   TpdbTag,
 } from '@server/api/tpdb/interfaces';
+import type { CacheStore } from '@server/lib/cache';
 import cacheManager from '@server/lib/cache';
 import { getSettings } from '@server/lib/settings';
+import type { AxiosRequestConfig } from 'axios';
 
 export const SCENE_ORDER_BY = [
   'most_relevant',
@@ -133,6 +135,20 @@ class Tpdb extends ExternalAPI {
           maxRPS: 10,
         },
       }
+    );
+  }
+
+  // A 429 is usually gone within seconds; don't turn it into an error page.
+  protected async get<T>(
+    endpoint: string,
+    config?: AxiosRequestConfig,
+    ttl?: number,
+    options?: { cache?: CacheStore; transform?: (data: T) => T }
+  ): Promise<T> {
+    return retryRateLimited(
+      () => super.get<T>(endpoint, config, ttl, options),
+      3000,
+      4
     );
   }
 
