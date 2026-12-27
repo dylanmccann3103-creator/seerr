@@ -2,9 +2,11 @@ import CachedImage from '@app/components/Common/CachedImage';
 import ListView from '@app/components/Common/ListView';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
+import FollowButton from '@app/components/FollowButton';
 import RequestButton from '@app/components/RequestButton';
 import StatusBadge from '@app/components/StatusBadge';
 import useDiscover from '@app/hooks/useDiscover';
+import useSettings from '@app/hooks/useSettings';
 import ErrorPage from '@app/pages/_error';
 import defineMessages from '@app/utils/defineMessages';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
@@ -35,6 +37,7 @@ interface SiteDetailsProps {
 const SiteDetails = ({ site }: SiteDetailsProps) => {
   const intl = useIntl();
   const router = useRouter();
+  const { currentSettings } = useSettings();
   const {
     data,
     error,
@@ -142,12 +145,17 @@ const SiteDetails = ({ site }: SiteDetailsProps) => {
           )}
         </div>
         <div className="media-actions">
-          <RequestButton
-            mediaType="site"
-            media={data.mediaInfo}
-            tmdbId={data.id}
-            onUpdate={() => revalidate()}
-          />
+          {currentSettings.whisparrApiVersion === 'v3' ? (
+            // v3 has no site requests; following is its equivalent.
+            <FollowButton kind="studio" name={data.name} />
+          ) : (
+            <RequestButton
+              mediaType="site"
+              media={data.mediaInfo}
+              tmdbId={data.id}
+              onUpdate={() => revalidate()}
+            />
+          )}
         </div>
       </div>
       <div className="media-overview">

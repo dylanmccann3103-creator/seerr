@@ -25,6 +25,9 @@ export interface WhisparrV3Movie {
   tags: number[];
   added?: string;
   movieFile?: { id: number; path: string; relativePath?: string };
+  releaseDate?: string;
+  studioForeignId?: string;
+  performerForeignIds?: string[];
   images?: { coverType: string; url: string }[];
 }
 
@@ -36,6 +39,24 @@ export interface AddSceneOptions {
   tags?: number[];
   monitored?: boolean;
   searchNow?: boolean;
+}
+
+export type FollowKind = 'performer' | 'studio';
+
+// A performer or studio; `monitored` is what makes Whisparr add their scenes.
+export interface WhisparrV3Followable {
+  id?: number;
+  foreignId: string;
+  fullName?: string;
+  title?: string;
+  tpdbId?: string;
+  disambiguation?: string;
+  network?: string;
+  monitored: boolean;
+  qualityProfileId: number;
+  rootFolderPath?: string;
+  searchOnAdd: boolean;
+  images?: { coverType: string; remoteUrl?: string }[];
 }
 
 class WhisparrV3API extends ServarrBase<{ movieId: number }> {
@@ -135,6 +156,82 @@ class WhisparrV3API extends ServarrBase<{ movieId: number }> {
       );
       throw new Error('Failed to add scene', { cause: e });
     }
+  }
+
+  public async lookupFollowable(
+    kind: FollowKind,
+    term: string
+  ): Promise<WhisparrV3Followable[]> {
+    const response = await this.axios.get<
+      ({ id?: number } & Record<FollowKind, WhisparrV3Followable>)[]
+    >(`/lookup/${kind}`, { params: { term } });
+    return response.data.map((hit) => hit[kind]);
+  }
+
+  public async getFollowable(
+    kind: FollowKind,
+    foreignId: string
+  ): Promise<WhisparrV3Followable | undefined> {
+    const response = await this.axios.get<WhisparrV3Followable[]>(`/${kind}`, {
+      params: { stashId: foreignId },
+    });
+    return response.data.find((f) => f.foreignId === foreignId);
+  }
+
+  public async saveFollowable(
+    kind: FollowKind,
+    item: WhisparrV3Followable
+  ): Promise<number> {
+    if (item.id) {
+      await this.axios.put(`/${kind}/${item.id}`, item);
+      return item.id;
+    }
+    const response = await this.axios.post<WhisparrV3Followable>(
+      `/${kind}`,
+      item
+    );
+    const id =
+      response.data.id ?? (await this.getFollowable(kind, item.foreignId))?.id;
+    if (!id) {
+      throw new Error(`Whisparr v3 returned a ${kind} without an id`);
+    }
+    return id;
+  }
+
+  // Resolves once Whisparr has added every scene of this performer/studio.
+  public async syncFollowable(kind: FollowKind, id: number): Promise<void> {
+    const response = await this.axios.post<{ id: number }>('/command', {
+      name: kind === 'performer' ? 'RefreshPerformers' : 'RefreshStudios',
+      [`${kind}Ids`]: [id],
+    });
+    for (let attempt = 0; attempt < 720; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      const { data } = await this.axios.get<{ status: string }>(
+        `/command/${response.data.id}`
+      );
+      if (data.status === 'completed') return;
+      if (data.status === 'failed' || data.status === 'aborted') break;
+    }
+    throw new Error(`Whisparr v3 did not finish syncing the ${kind}`);
+  }
+
+  public async setScenesMonitored(
+    movieIds: number[],
+    monitored: boolean
+  ): Promise<void> {
+    await this.axios.put('/movie/editor', { movieIds, monitored });
+  }
+
+  public async searchScenes(movieIds: number[]): Promise<void> {
+    await this.runCommand('MoviesSearch', { movieIds });
+  }
+
+  public async getFreeSpace(path: string): Promise<number | undefined> {
+    const response =
+      await this.axios.get<{ path: string; freeSpace?: number }[]>(
+        '/rootfolder'
+      );
+    return response.data.find((f) => f.path === path)?.freeSpace;
   }
 
   public async searchScene(movieId: number): Promise<void> {
