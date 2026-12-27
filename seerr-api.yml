@@ -3266,7 +3266,7 @@ paths:
           name: tagAnd
           schema:
             type: string
-            enum: ["true", "false", "1", "0"]
+            enum: ['true', 'false', '1', '0']
           description: Require every tag instead of any
         - in: query
           name: siteId
@@ -3280,7 +3280,16 @@ paths:
           name: orderBy
           schema:
             type: string
-            enum: [most_relevant, recently_released, former_released, recently_created, recently_updated, duration_desc, duration_asc]
+            enum:
+              [
+                most_relevant,
+                recently_released,
+                former_released,
+                recently_created,
+                recently_updated,
+                duration_desc,
+                duration_asc,
+              ]
       responses:
         '200':
           description: Results
@@ -3324,7 +3333,7 @@ paths:
           name: tagAnd
           schema:
             type: string
-            enum: ["true", "false", "1", "0"]
+            enum: ['true', 'false', '1', '0']
           description: Require every tag instead of any
         - in: query
           name: siteId
@@ -3338,7 +3347,16 @@ paths:
           name: orderBy
           schema:
             type: string
-            enum: [most_relevant, recently_released, former_released, recently_created, recently_updated, duration_desc, duration_asc]
+            enum:
+              [
+                most_relevant,
+                recently_released,
+                former_released,
+                recently_created,
+                recently_updated,
+                duration_desc,
+                duration_asc,
+              ]
       responses:
         '200':
           description: Results returned
@@ -3388,7 +3406,16 @@ paths:
           name: orderBy
           schema:
             type: string
-            enum: [most_relevant, asc_name, desc_name, recently_created, recently_updated, recently_birthed, reverse_birthed]
+            enum:
+              [
+                most_relevant,
+                asc_name,
+                desc_name,
+                recently_created,
+                recently_updated,
+                recently_birthed,
+                reverse_birthed,
+              ]
         - in: query
           name: gender
           schema:
@@ -3525,6 +3552,77 @@ paths:
             application/json:
               schema:
                 type: object
+  /follow/{kind}:
+    parameters:
+      - in: path
+        name: kind
+        required: true
+        schema:
+          type: string
+          enum: [performer, studio]
+    get:
+      summary: Find a performer or studio to follow
+      tags:
+        - follow
+      parameters:
+        - in: query
+          name: name
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: tpdbId
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+  /follow/{kind}/{foreignId}:
+    parameters:
+      - in: path
+        name: kind
+        required: true
+        schema:
+          type: string
+          enum: [performer, studio]
+      - in: path
+        name: foreignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Follow state
+      tags:
+        - follow
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Follow
+      tags:
+        - follow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode:
+                  type: string
+                  enum: [new, all]
+      responses:
+        '202':
+          description: OK
+    delete:
+      summary: Unfollow
+      tags:
+        - follow
+      responses:
+        '200':
+          description: OK
   /performer/{performerId}:
     get:
       summary: Get performer details

@@ -3,6 +3,7 @@ import CachedImage from '@app/components/Common/CachedImage';
 import ListView from '@app/components/Common/ListView';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
+import FollowButton from '@app/components/FollowButton';
 import useDiscover from '@app/hooks/useDiscover';
 import globalMessages from '@app/i18n/globalMessages';
 import ErrorPage from '@app/pages/_error';
@@ -75,6 +76,7 @@ const PerformerDetails = () => {
               })}
             </div>
           )}
+          <FollowButton kind="performer" name={data.name} tpdbId={data.uuid} />
           {data.bio && (
             <div className="relative text-left">
               {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events */}

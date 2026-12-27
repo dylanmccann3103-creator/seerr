@@ -38,6 +38,7 @@ export interface PublicSettingsResponse {
   streamingRegion: string;
   originalLanguage: string;
   mediaServerType: number;
+  whisparrApiVersion?: string;
   partialRequestsEnabled: boolean;
   enableSpecialEpisodes: boolean;
   cacheImages: boolean;
