@@ -22,7 +22,7 @@ import type {
   RequestResultsResponse,
 } from '@server/interfaces/api/requestInterfaces';
 import { Permission } from '@server/lib/permissions';
-import { progressOf, whisparrV3 } from '@server/lib/requestProgress';
+import { findScene, progressOf, whisparrV3 } from '@server/lib/requestProgress';
 import { rankScenes } from '@server/lib/stashMatch';
 import { chosenStashIds, wantedScene } from '@server/lib/whisparrV3';
 import logger from '@server/logger';
@@ -615,13 +615,15 @@ requestRoutes.get('/:requestId/progress', async (req, res, next) => {
       return res.status(200).json({ state: null });
     }
     const [movie, queue] = await Promise.all([
-      whisparr.getSceneById(movieId),
+      findScene(whisparr, movieId),
       whisparr.getQueue(),
     ]);
     const queued = queue.some(
       (item) => (item as { movieId?: number }).movieId === movieId
     );
-    return res.status(200).json({ state: progressOf(movie, queued) });
+    return res
+      .status(200)
+      .json({ state: movie ? progressOf(movie, queued) : 'missing' });
   } catch (e) {
     logger.debug('Unable to read request progress', {
       label: 'Media Request',

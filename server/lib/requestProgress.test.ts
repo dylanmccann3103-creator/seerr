@@ -1,5 +1,5 @@
 import { readTagFile } from '@server/api/tpdb';
-import { progressOf } from '@server/lib/requestProgress';
+import { findScene, progressOf } from '@server/lib/requestProgress';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,4 +28,14 @@ it('ignores a missing or broken tag file', () => {
   assert.equal(readTagFile(file), undefined);
   writeFileSync(file, '[{"id":1,"name":"a"}]');
   assert.equal(readTagFile(file)?.fresh, true);
+});
+
+it('tells a missing scene from an outage', async () => {
+  const fail = (status: number) => ({
+    getSceneById: async () => {
+      throw { response: { status } };
+    },
+  });
+  assert.equal(await findScene(fail(404), 1), null);
+  await assert.rejects(findScene(fail(500), 1));
 });

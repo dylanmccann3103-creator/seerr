@@ -10,6 +10,7 @@ const messages = defineMessages('components.RequestProgress', {
   notsearched: 'Not searched yet',
   nodownload: 'Searched, no download found',
   unmonitored: 'Not monitored in Whisparr',
+  missing: 'Not in Whisparr, retried tomorrow morning',
 });
 
 const RequestProgress = ({ requestId }: { requestId: number }) => {
@@ -22,7 +23,13 @@ const RequestProgress = ({ requestId }: { requestId: number }) => {
   if (!data?.state) return null;
 
   return (
-    <Badge badgeType={data.state === 'nodownload' ? 'warning' : 'default'}>
+    <Badge
+      badgeType={
+        data.state === 'nodownload' || data.state === 'missing'
+          ? 'warning'
+          : 'default'
+      }
+    >
       {intl.formatMessage(messages[data.state])}
     </Badge>
   );
