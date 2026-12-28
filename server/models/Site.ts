@@ -1,5 +1,6 @@
 import type { TpdbSite } from '@server/api/tpdb/interfaces';
 import type Media from '@server/entity/Media';
+import type { StashDbProfile } from '@server/lib/stashDbProfile';
 
 // A site's `network`/`parent` are full TpdbSite objects one level deep; we only
 // ever need id + name for display, so keep the mapped shape minimal.
@@ -9,6 +10,7 @@ interface SiteRef {
 }
 
 export interface SiteDetails {
+  stashDb?: StashDbProfile;
   id: number;
   name: string;
   shortName?: string;

@@ -4,6 +4,7 @@ import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import FollowButton from '@app/components/FollowButton';
 import RequestButton from '@app/components/RequestButton';
+import StashDbInfo from '@app/components/StashDbInfo';
 import StatusBadge from '@app/components/StatusBadge';
 import useDiscover from '@app/hooks/useDiscover';
 import useSettings from '@app/hooks/useSettings';
@@ -27,7 +28,7 @@ const messages = defineMessages('components.SiteDetails', {
   scenes: 'Scenes',
   network: 'Network',
   parent: 'Parent Site',
-  viewontpdb: 'View on TPDB',
+  website: 'Official website',
 });
 
 interface SiteDetailsProps {
@@ -105,6 +106,7 @@ const SiteDetails = ({ site }: SiteDetailsProps) => {
             src={
               data.posterPath ??
               data.logoPath ??
+              data.stashDb?.image ??
               '/images/seerr_poster_not_found.png'
             }
             alt=""
@@ -158,6 +160,7 @@ const SiteDetails = ({ site }: SiteDetailsProps) => {
           )}
         </div>
       </div>
+      <StashDbInfo profile={data.stashDb} />
       <div className="media-overview">
         <div className="media-overview-left">
           <h2>{intl.formatMessage(messages.overview)}</h2>
@@ -225,7 +228,7 @@ const SiteDetails = ({ site }: SiteDetailsProps) => {
                   rel="noreferrer"
                   className="flex items-center gap-1 hover:underline"
                 >
-                  {intl.formatMessage(messages.viewontpdb)}
+                  {intl.formatMessage(messages.website)}
                   <ArrowTopRightOnSquareIcon className="h-4 w-4" />
                 </a>
               </div>

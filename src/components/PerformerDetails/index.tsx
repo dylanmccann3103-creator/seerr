@@ -4,6 +4,7 @@ import ListView from '@app/components/Common/ListView';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import FollowButton from '@app/components/FollowButton';
+import StashDbInfo from '@app/components/StashDbInfo';
 import useDiscover from '@app/hooks/useDiscover';
 import globalMessages from '@app/i18n/globalMessages';
 import ErrorPage from '@app/pages/_error';
@@ -51,11 +52,11 @@ const PerformerDetails = () => {
           data.bio ? 'lg:items-start' : ''
         }`}
       >
-        {data.posterPath && (
+        {(data.posterPath ?? data.stashDb?.image) && (
           <div className="relative mb-6 mr-0 h-36 w-36 flex-shrink-0 overflow-hidden rounded-full ring-1 ring-gray-700 lg:mb-0 lg:mr-6 lg:h-44 lg:w-44">
             <CachedImage
               type="tpdb"
-              src={data.posterPath}
+              src={(data.posterPath ?? data.stashDb?.image) as string}
               alt=""
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               fill
@@ -77,6 +78,7 @@ const PerformerDetails = () => {
             </div>
           )}
           <FollowButton kind="performer" name={data.name} tpdbId={data.uuid} />
+          <StashDbInfo profile={data.stashDb} />
           {data.bio && (
             <div className="relative text-left">
               {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events */}
