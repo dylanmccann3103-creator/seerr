@@ -3926,6 +3926,44 @@ paths:
       responses:
         '204':
           description: Succesfully removed request
+  /request/{requestId}/stashdb:
+    get:
+      summary: StashDB candidates for a failed scene request
+      tags:
+        - request
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Send a failed request as the chosen StashDB scene
+      tags:
+        - request
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stashId]
+              properties:
+                stashId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: OK
   /request/{requestId}/retry:
     post:
       summary: Retry failed request

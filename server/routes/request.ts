@@ -1,3 +1,5 @@
+import StashDb from '@server/api/stashdb';
+import Tpdb from '@server/api/tpdb';
 import {
   MediaRequestStatus,
   MediaStatus,
@@ -20,6 +22,8 @@ import type {
   RequestResultsResponse,
 } from '@server/interfaces/api/requestInterfaces';
 import { Permission } from '@server/lib/permissions';
+import { rankScenes } from '@server/lib/stashMatch';
+import { chosenStashIds, wantedScene } from '@server/lib/whisparrV3';
 import logger from '@server/logger';
 import { isAuthenticated } from '@server/middleware/auth';
 import { Router } from 'express';
@@ -568,6 +572,87 @@ requestRoutes.post<{
         message: e.message,
       });
       next({ status: 404, message: 'Request not found.' });
+    }
+  }
+);
+
+const failedSceneRequest = async (id: number) => {
+  const request = await getRepository(MediaRequest).findOne({
+    where: { id },
+    relations: { requestedBy: true, modifiedBy: true, media: true },
+  });
+  return request?.status === MediaRequestStatus.FAILED &&
+    request.media.mediaType === MediaType.SCENE &&
+    request.media.tpdbId
+    ? request
+    : undefined;
+};
+
+// A failed scene request can be matched to a StashDB scene by hand.
+requestRoutes.get(
+  '/:requestId/stashdb',
+  isAuthenticated(Permission.MANAGE_REQUESTS),
+  async (req, res, next) => {
+    try {
+      const request = await failedSceneRequest(Number(req.params.requestId));
+      if (!request) {
+        return next({ status: 404, message: 'No failed scene request.' });
+      }
+      const scene = await new Tpdb().getScene({
+        sceneId: request.media.tpdbId as string,
+      });
+      const wanted = wantedScene(scene);
+      const found = await new StashDb().findSceneCandidates(wanted);
+      return res.status(200).json(
+        rankScenes(wanted, found).map((c) => ({
+          id: c.id,
+          title: c.title,
+          studio: c.studio?.name,
+          date: c.release_date,
+          image: c.images?.[0]?.url,
+        }))
+      );
+    } catch (e) {
+      logger.error('Unable to search StashDB for a request', {
+        label: 'Media Request',
+        message: e.message,
+      });
+      next({ status: 500, message: 'Unable to search StashDB.' });
+    }
+  }
+);
+
+requestRoutes.post(
+  '/:requestId/stashdb',
+  isAuthenticated(Permission.MANAGE_REQUESTS),
+  async (req, res, next) => {
+    try {
+      const request = await failedSceneRequest(Number(req.params.requestId));
+      if (!request) {
+        return next({ status: 404, message: 'No failed scene request.' });
+      }
+      const tpdbId = request.media.tpdbId as string;
+      chosenStashIds.set(tpdbId, String(req.body.stashId));
+      try {
+        request.status = MediaRequestStatus.APPROVED;
+        request.modifiedBy = req.user;
+        await getRepository(MediaRequest).save(request);
+      } finally {
+        chosenStashIds.delete(tpdbId);
+      }
+      const saved = await getRepository(MediaRequest).findOneOrFail({
+        where: { id: request.id },
+      });
+      return res.status(200).json({
+        status: saved.status,
+        failureReason: saved.failureReason,
+      });
+    } catch (e) {
+      logger.error('Unable to send the chosen StashDB scene', {
+        label: 'Media Request',
+        message: e.message,
+      });
+      next({ status: 500, message: 'Unable to send the chosen scene.' });
     }
   }
 );

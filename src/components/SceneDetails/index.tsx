@@ -5,6 +5,7 @@ import type { PlayButtonLink } from '@app/components/Common/PlayButton';
 import PlayButton from '@app/components/Common/PlayButton';
 import PersonCard from '@app/components/PersonCard';
 import RequestButton from '@app/components/RequestButton';
+import StashDbPick from '@app/components/StashDbPick';
 import StatusBadge from '@app/components/StatusBadge';
 import ErrorPage from '@app/pages/_error';
 import defineMessages from '@app/utils/defineMessages';
@@ -12,6 +13,7 @@ import {
   ArrowTopRightOnSquareIcon,
   PlayIcon,
 } from '@heroicons/react/24/outline';
+import { MediaRequestStatus } from '@server/constants/media';
 import type { SceneDetails as SceneDetailsType } from '@server/models/Scene';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -54,6 +56,10 @@ const SceneDetails = ({ scene }: SceneDetailsProps) => {
   if (!data) {
     return <ErrorPage statusCode={404} />;
   }
+
+  const failedRequest = data.mediaInfo?.requests?.find(
+    (r) => r.status === MediaRequestStatus.FAILED
+  );
 
   // Only what the scanner/library actually linked; no guessed Stash urls.
   const mediaLinks: PlayButtonLink[] = data.mediaInfo?.mediaUrl
@@ -170,6 +176,9 @@ const SceneDetails = ({ scene }: SceneDetailsProps) => {
           />
         </div>
       </div>
+      {failedRequest && (
+        <StashDbPick requestId={failedRequest.id} onSent={() => revalidate()} />
+      )}
       <div className="media-overview">
         <div className="media-overview-left">
           <h2>{intl.formatMessage(messages.overview)}</h2>

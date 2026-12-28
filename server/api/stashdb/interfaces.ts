@@ -11,6 +11,7 @@ export interface StashDbScene {
   title: string | null;
   release_date: string | null;
   studio: StashDbStudio | null;
+  images?: { url: string }[];
 }
 
 export interface StashDbStudio {
