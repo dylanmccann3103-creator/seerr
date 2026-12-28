@@ -26,6 +26,7 @@ export interface WhisparrV3Movie {
   added?: string;
   movieFile?: { id: number; path: string; relativePath?: string };
   releaseDate?: string;
+  lastSearchTime?: string;
   studioForeignId?: string;
   performerForeignIds?: string[];
   images?: { coverType: string; url: string }[];
@@ -232,6 +233,11 @@ class WhisparrV3API extends ServarrBase<{ movieId: number }> {
         '/rootfolder'
       );
     return response.data.find((f) => f.path === path)?.freeSpace;
+  }
+
+  public async getSceneById(movieId: number): Promise<WhisparrV3Movie> {
+    const response = await this.axios.get<WhisparrV3Movie>(`/movie/${movieId}`);
+    return response.data;
   }
 
   public async searchScene(movieId: number): Promise<void> {

@@ -5,6 +5,7 @@ import type { PlayButtonLink } from '@app/components/Common/PlayButton';
 import PlayButton from '@app/components/Common/PlayButton';
 import PersonCard from '@app/components/PersonCard';
 import RequestButton from '@app/components/RequestButton';
+import RequestProgress from '@app/components/RequestProgress';
 import StashDbPick from '@app/components/StashDbPick';
 import StatusBadge from '@app/components/StatusBadge';
 import ErrorPage from '@app/pages/_error';
@@ -176,6 +177,14 @@ const SceneDetails = ({ scene }: SceneDetailsProps) => {
           />
         </div>
       </div>
+      {data.mediaInfo?.requests
+        ?.filter((r) => r.status === MediaRequestStatus.APPROVED)
+        .slice(0, 1)
+        .map((r) => (
+          <div key={r.id} className="my-3">
+            <RequestProgress requestId={r.id} />
+          </div>
+        ))}
       {failedRequest && (
         <StashDbPick requestId={failedRequest.id} onSent={() => revalidate()} />
       )}

@@ -3926,6 +3926,20 @@ paths:
       responses:
         '204':
           description: Succesfully removed request
+  /request/{requestId}/progress:
+    get:
+      summary: Where a scene request stands in Whisparr
+      tags:
+        - request
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
   /request/{requestId}/stashdb:
     get:
       summary: StashDB candidates for a failed scene request

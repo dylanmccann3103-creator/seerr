@@ -367,7 +367,8 @@ export type JobId =
   | 'whisparr-scan'
   | 'download-sync'
   | 'download-sync-reset'
-  | 'image-cache-cleanup';
+  | 'image-cache-cleanup'
+  | 'request-retry';
 
 export interface AllSettings {
   clientId: string;
@@ -589,6 +590,9 @@ class Settings {
         },
         'download-sync-reset': {
           schedule: '0 0 1 * * *',
+        },
+        'request-retry': {
+          schedule: '0 15 5 * * *',
         },
         'image-cache-cleanup': {
           schedule: '0 0 5 * * *',
