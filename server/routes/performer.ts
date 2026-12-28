@@ -1,6 +1,7 @@
 import Tpdb from '@server/api/tpdb';
 import { MediaType } from '@server/constants/media';
 import Media from '@server/entity/Media';
+import { stashDbProfile } from '@server/lib/stashDbProfile';
 import { stashPerformerImage } from '@server/lib/stashImages';
 import logger from '@server/logger';
 import { mapPerformerDetails } from '@server/models/Performer';
@@ -18,6 +19,7 @@ performerRoutes.get('/:id', async (req, res, next) => {
     if (!details.posterPath) {
       details.posterPath = await stashPerformerImage(performer);
     }
+    details.stashDb = await stashDbProfile('performer', details.name);
     return res.status(200).json(details);
   } catch (e) {
     logger.debug('Something went wrong retrieving performer', {

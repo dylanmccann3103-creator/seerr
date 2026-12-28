@@ -908,7 +908,7 @@
   "components.SiteDetails.overviewunavailable": "Overview unavailable.",
   "components.SiteDetails.parent": "Parent Site",
   "components.SiteDetails.scenes": "Scenes",
-  "components.SiteDetails.viewontpdb": "View on TPDB",
+  "components.SiteDetails.website": "Official website",
   "components.SiteDetails.years": "Years",
   "components.StashDbPick.failed": "Sending failed: {reason}",
   "components.StashDbPick.find": "Find it on StashDB",

@@ -1,5 +1,9 @@
 import ExternalAPI from '@server/api/externalapi';
-import type { StashDbScene } from '@server/api/stashdb/interfaces';
+import type {
+  StashDbPerformer,
+  StashDbScene,
+  StashDbStudio,
+} from '@server/api/stashdb/interfaces';
 import cacheManager from '@server/lib/cache';
 import { getSettings } from '@server/lib/settings';
 import type { WantedScene } from '@server/lib/stashMatch';
@@ -49,6 +53,30 @@ class StashDb extends ExternalAPI {
       throw new Error('StashDB returned no data');
     }
     return response.data;
+  }
+
+  // Only an unambiguous name counts: the wrong face is worse than none.
+  public async findByExactName(
+    kind: 'performer' | 'studio',
+    name: string
+  ): Promise<StashDbPerformer | StashDbStudio | undefined> {
+    const search = kind === 'performer' ? 'searchPerformer' : 'searchStudio';
+    const fields =
+      kind === 'performer'
+        ? 'id name birth_date country height career_start_year images { url } urls { url }'
+        : 'id name images { url } urls { url }';
+    const data = await this.graphql<
+      Record<string, (StashDbPerformer | StashDbStudio)[]>
+    >(
+      `query($term: String!) { ${search}(term: $term, limit: 10) { ${fields} } }`,
+      {
+        term: name,
+      }
+    );
+    const same = data[search].filter(
+      (hit) => hit.name.toLowerCase() === name.toLowerCase()
+    );
+    return same.length === 1 ? same[0] : undefined;
   }
 
   // Everything that could be this TPDB scene: the studio's releases of that
