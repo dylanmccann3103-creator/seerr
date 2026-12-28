@@ -2,6 +2,8 @@ import ExternalAPI from '@server/api/externalapi';
 import type { StashDbScene } from '@server/api/stashdb/interfaces';
 import cacheManager from '@server/lib/cache';
 import { getSettings } from '@server/lib/settings';
+import type { WantedScene } from '@server/lib/stashMatch';
+import { squash } from '@server/lib/stashMatch';
 
 interface GraphQlResponse<T> {
   data?: T;
@@ -49,60 +51,60 @@ class StashDb extends ExternalAPI {
     return response.data;
   }
 
-  // Fallback match for a TPDB scene that carries no direct StashDB link:
-  // resolve the studio name to a StashDB studio id first (schema has no
-  // studio-by-name filter), then query scenes by studio + release date +
-  // title, in that priority order (all three are optional filters; StashDB
-  // itself decides relevance/ordering beyond that). Returns the first
-  // match's id, or undefined.
-  public async findSceneByStudioDateTitle({
-    studioName,
+  // Everything that could be this TPDB scene: the studio's releases of that
+  // day, plus StashDB's own text search on the title.
+  public async findSceneCandidates({
+    studio,
     date,
     title,
-  }: {
-    studioName?: string;
-    date?: string;
-    title: string;
-  }): Promise<string | undefined> {
-    let studioId: string | undefined;
-    if (studioName) {
-      const { searchStudio } = await this.graphql<{
-        searchStudio: { id: string; name: string }[];
-      }>(
-        `query($term: String!) { searchStudio(term: $term, limit: 5) { id name } }`,
-        {
-          term: studioName,
-        }
-      );
-      studioId = searchStudio[0]?.id;
+  }: WantedScene): Promise<StashDbScene[]> {
+    const fields = 'id title release_date studio { id name } images { url }';
+    const found: StashDbScene[] = [];
+
+    if (studio && date) {
+      // StashDB often writes a studio without the spaces TPDB uses.
+      const terms = [...new Set([studio, studio.replace(/\s+/g, '')])];
+      const ids = new Set<string>();
+      for (const term of terms) {
+        const { searchStudio } = await this.graphql<{
+          searchStudio: { id: string; name: string }[];
+        }>(
+          `query($term: String!) { searchStudio(term: $term, limit: 10) { id name } }`,
+          { term }
+        );
+        searchStudio
+          .filter((hit) => squash(hit.name) === squash(studio))
+          .forEach((hit) => ids.add(hit.id));
+      }
+      if (ids.size) {
+        const { queryScenes } = await this.graphql<{
+          queryScenes: { scenes: StashDbScene[] };
+        }>(
+          `query($input: SceneQueryInput!) { queryScenes(input: $input) { scenes { ${fields} } } }`,
+          {
+            input: {
+              studios: { value: [...ids], modifier: 'INCLUDES' },
+              date: { value: date, modifier: 'EQUALS' },
+              page: 1,
+              per_page: 25,
+              sort: 'TITLE',
+              direction: 'ASC',
+            },
+          }
+        );
+        found.push(...queryScenes.scenes);
+      }
     }
 
-    const input: Record<string, unknown> = {
-      title,
-      page: 1,
-      per_page: 5,
-      sort: 'TITLE',
-      direction: 'ASC',
-    };
-    if (studioId) {
-      input.studios = { value: [studioId], modifier: 'INCLUDES' };
-    }
-    if (date) {
-      input.date = { value: date, modifier: 'EQUALS' };
-    }
-
-    const { queryScenes } = await this.graphql<{
-      queryScenes: { scenes: StashDbScene[] };
+    const { searchScene } = await this.graphql<{
+      searchScene: StashDbScene[];
     }>(
-      `query($input: SceneQueryInput!) {
-        queryScenes(input: $input) {
-          scenes { id title release_date studio { id name } }
-        }
-      }`,
-      { input }
+      `query($term: String!) { searchScene(term: $term, limit: 15) { ${fields} } }`,
+      { term: title }
     );
-
-    return queryScenes.scenes[0]?.id;
+    return [
+      ...new Map([...found, ...searchScene].map((c) => [c.id, c])).values(),
+    ];
   }
 }
 

@@ -4,6 +4,8 @@ import StashDb from '@server/api/stashdb';
 import Tpdb from '@server/api/tpdb';
 import type { TpdbScene } from '@server/api/tpdb/interfaces';
 import { getSettings } from '@server/lib/settings';
+import type { WantedScene } from '@server/lib/stashMatch';
+import { pickScene } from '@server/lib/stashMatch';
 import logger from '@server/logger';
 
 // TPDB embeds cross-references to other databases (StashDB, IAFD, ...) on a
@@ -19,9 +21,19 @@ export function extractStashIdFromLinks(scene: TpdbScene): string | undefined {
   return haystack.match(STASHDB_URL_RE)?.[1];
 }
 
-// Direct link first, then a best-effort StashDB search on studio + date +
-// title (PLAN per the v3 task spec). Returns undefined — never throws — so
-// callers can treat "not found" as a normal outcome rather than an error.
+// A scene the user picked by hand. Read by the dispatch that follows at once.
+// ponytail: in memory, so a later failure means picking again; store it on the
+// request if that happens in practice.
+export const chosenStashIds = new Map<string, string>();
+
+export const wantedScene = (scene: TpdbScene): WantedScene => ({
+  title: scene.title,
+  date: scene.date,
+  studio: scene.site?.name,
+});
+
+// Direct link first, then StashDB on studio + date + title. Returns undefined
+// — never throws — so callers can treat "not found" as a normal outcome.
 export async function resolveStashId(
   scene: TpdbScene
 ): Promise<string | undefined> {
@@ -35,11 +47,9 @@ export async function resolveStashId(
   }
 
   try {
-    return await new StashDb().findSceneByStudioDateTitle({
-      studioName: scene.site?.name,
-      date: scene.date,
-      title: scene.title,
-    });
+    const wanted = wantedScene(scene);
+    return pickScene(wanted, await new StashDb().findSceneCandidates(wanted))
+      ?.id;
   } catch (e) {
     logger.warn('Failed to resolve StashDB id for scene', {
       label: 'Whisparr v3',
@@ -77,7 +87,7 @@ export async function sendSceneToWhisparrV3({
 }): Promise<SendSceneResult> {
   const { whisparr } = getSettings();
   const scene = await new Tpdb().getScene({ sceneId: tpdbId });
-  const stashId = await resolveStashId(scene);
+  const stashId = chosenStashIds.get(tpdbId) ?? (await resolveStashId(scene));
 
   if (!stashId) {
     return { status: 'not_found' };
