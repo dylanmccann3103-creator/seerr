@@ -379,6 +379,7 @@
   "components.RequestModal.year": "Year",
   "components.RequestProgress.downloaded": "Downloaded",
   "components.RequestProgress.downloading": "Downloading",
+  "components.RequestProgress.missing": "Not in Whisparr, retried tomorrow morning",
   "components.RequestProgress.nodownload": "Searched, no download found",
   "components.RequestProgress.notsearched": "Not searched yet",
   "components.RequestProgress.unmonitored": "Not monitored in Whisparr",

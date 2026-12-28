@@ -7,7 +7,8 @@ export type RequestProgress =
   | 'downloading'
   | 'notsearched'
   | 'nodownload'
-  | 'unmonitored';
+  | 'unmonitored'
+  | 'missing';
 
 export const progressOf = (
   movie: Pick<WhisparrV3Movie, 'hasFile' | 'monitored' | 'lastSearchTime'>,
@@ -17,6 +18,20 @@ export const progressOf = (
   if (queued) return 'downloading';
   if (!movie.monitored) return 'unmonitored';
   return movie.lastSearchTime ? 'nodownload' : 'notsearched';
+};
+
+// null = Whisparr has no scene with this id (deleted, or an id left over from
+// Whisparr v2). Any other error is passed on.
+export const findScene = async (
+  whisparr: Pick<WhisparrV3API, 'getSceneById'>,
+  movieId: number
+): Promise<WhisparrV3Movie | null> => {
+  try {
+    return await whisparr.getSceneById(movieId);
+  } catch (e) {
+    if ((e.cause ?? e).response?.status === 404) return null;
+    throw e;
+  }
 };
 
 export const whisparrV3 = (): WhisparrV3API | undefined => {

@@ -236,6 +236,7 @@ class WhisparrV3API extends ServarrBase<{ movieId: number }> {
   }
 
   public async getSceneById(movieId: number): Promise<WhisparrV3Movie> {
+    // errors keep their response, so a caller can tell 404 from an outage
     const response = await this.axios.get<WhisparrV3Movie>(`/movie/${movieId}`);
     return response.data;
   }
