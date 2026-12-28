@@ -4,6 +4,7 @@ import Button from '@app/components/Common/Button';
 import CachedImage from '@app/components/Common/CachedImage';
 import ConfirmButton from '@app/components/Common/ConfirmButton';
 import RequestModal from '@app/components/RequestModal';
+import RequestProgress from '@app/components/RequestProgress';
 import StatusBadge from '@app/components/StatusBadge';
 import useRequestTitle, {
   isSeasonalRequest,
@@ -517,6 +518,12 @@ const RequestItem = ({ request, revalidateList }: RequestItemProps) => {
                 />
               )}
             </div>
+            {requestData.type === 'scene' &&
+              requestData.status === MediaRequestStatus.APPROVED && (
+                <div>
+                  <RequestProgress requestId={requestData.id} />
+                </div>
+              )}
             {requestData.status === MediaRequestStatus.FAILED &&
               requestData.failureReason && (
                 <div

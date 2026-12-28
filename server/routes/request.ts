@@ -22,6 +22,7 @@ import type {
   RequestResultsResponse,
 } from '@server/interfaces/api/requestInterfaces';
 import { Permission } from '@server/lib/permissions';
+import { progressOf, whisparrV3 } from '@server/lib/requestProgress';
 import { rankScenes } from '@server/lib/stashMatch';
 import { chosenStashIds, wantedScene } from '@server/lib/whisparrV3';
 import logger from '@server/logger';
@@ -587,6 +588,48 @@ const failedSceneRequest = async (id: number) => {
     ? request
     : undefined;
 };
+
+// Where an approved scene request stands in Whisparr.
+requestRoutes.get('/:requestId/progress', async (req, res, next) => {
+  try {
+    const request = await getRepository(MediaRequest).findOne({
+      where: { id: Number(req.params.requestId) },
+      relations: { requestedBy: true, media: true },
+    });
+    const allowed =
+      request?.requestedBy.id === req.user?.id ||
+      req.user?.hasPermission(
+        [Permission.MANAGE_REQUESTS, Permission.REQUEST_VIEW],
+        { type: 'or' }
+      );
+    const whisparr = whisparrV3();
+    const movieId = request?.media.externalServiceId;
+    if (
+      !request ||
+      !allowed ||
+      !whisparr ||
+      !movieId ||
+      request.media.mediaType !== MediaType.SCENE ||
+      request.status !== MediaRequestStatus.APPROVED
+    ) {
+      return res.status(200).json({ state: null });
+    }
+    const [movie, queue] = await Promise.all([
+      whisparr.getSceneById(movieId),
+      whisparr.getQueue(),
+    ]);
+    const queued = queue.some(
+      (item) => (item as { movieId?: number }).movieId === movieId
+    );
+    return res.status(200).json({ state: progressOf(movie, queued) });
+  } catch (e) {
+    logger.debug('Unable to read request progress', {
+      label: 'Media Request',
+      message: e.message,
+    });
+    next({ status: 500, message: 'Unable to read request progress.' });
+  }
+});
 
 // A failed scene request can be matched to a StashDB scene by hand.
 requestRoutes.get(

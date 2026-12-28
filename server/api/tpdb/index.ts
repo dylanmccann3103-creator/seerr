@@ -11,6 +11,8 @@ import type { CacheStore } from '@server/lib/cache';
 import cacheManager from '@server/lib/cache';
 import { getSettings } from '@server/lib/settings';
 import type { AxiosRequestConfig } from 'axios';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 
 export const SCENE_ORDER_BY = [
   'most_relevant',
@@ -81,6 +83,32 @@ interface SearchOptions extends PageOptions {
 }
 
 let allTagsLoading: Promise<TpdbTag[]> | undefined;
+
+const tagFile = () =>
+  path.join(
+    process.env.CONFIG_DIRECTORY ?? path.join(__dirname, '../../../config'),
+    'tpdb-tags.json'
+  );
+
+export const readTagFile = (
+  file = tagFile()
+): { tags: TpdbTag[]; fresh: boolean } | undefined => {
+  try {
+    const tags = JSON.parse(readFileSync(file, 'utf8'));
+    if (!Array.isArray(tags) || !tags.length) return undefined;
+    return { tags, fresh: Date.now() - statSync(file).mtimeMs < 86_400_000 };
+  } catch {
+    return undefined; // missing or half written: load it again
+  }
+};
+
+const writeTagFile = (tags: TpdbTag[]) => {
+  try {
+    writeFileSync(tagFile(), JSON.stringify(tags));
+  } catch {
+    // not writable: the list simply loads again after a restart
+  }
+};
 
 export const retryRateLimited = async <T>(
   call: () => Promise<T>,
@@ -276,6 +304,14 @@ class Tpdb extends ExternalAPI {
     const cached = cache.get<TpdbTag[]>('tags:all');
     if (cached) return Promise.resolve(cached);
 
+    // The list on disk survives a restart; an old one is served while a new
+    // one loads in the background.
+    const saved = readTagFile();
+    if (saved?.fresh) {
+      cache.set('tags:all', saved.tags, 3600);
+      return Promise.resolve(saved.tags);
+    }
+
     allTagsLoading ??= (async () => {
       const all: TpdbTag[] = [];
       let lastPage = 1;
@@ -285,9 +321,14 @@ class Tpdb extends ExternalAPI {
         all.push(...res.data);
       }
       cache.set('tags:all', all, 86400);
+      writeTagFile(all);
       return all;
     })().finally(() => (allTagsLoading = undefined));
 
+    if (saved) {
+      allTagsLoading.catch(() => undefined);
+      return Promise.resolve(saved.tags);
+    }
     return allTagsLoading;
   };
 

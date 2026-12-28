@@ -1,5 +1,6 @@
 import downloadTracker from '@server/lib/downloadtracker';
 import ImageProxy from '@server/lib/imageproxy';
+import { retryRequests } from '@server/lib/requestRetry';
 import { activeWhisparrScanner } from '@server/lib/scanners/activeWhisparr';
 import type { JobId } from '@server/lib/settings';
 import { getSettings } from '@server/lib/settings';
@@ -82,6 +83,23 @@ export const startJobs = (): void => {
 
       // Clean users avatar image cache
       ImageProxy.clearCache('avatar');
+    }),
+  });
+
+  scheduledJobs.push({
+    id: 'request-retry',
+    name: 'Request Retry',
+    type: 'process',
+    interval: 'hours',
+    cronSchedule: jobs['request-retry'].schedule,
+    job: schedule.scheduleJob(jobs['request-retry'].schedule, () => {
+      logger.info('Starting scheduled job: Request Retry', { label: 'Jobs' });
+      retryRequests().catch((e) =>
+        logger.error('Request Retry failed', {
+          label: 'Jobs',
+          errorMessage: e.message,
+        })
+      );
     }),
   });
 
