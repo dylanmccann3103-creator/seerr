@@ -3,6 +3,7 @@ import { MediaType } from '@server/constants/media';
 import { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
 import MediaRequest from '@server/entity/MediaRequest';
+import { stashDbProfile } from '@server/lib/stashDbProfile';
 import logger from '@server/logger';
 import { mapSceneResult } from '@server/models/Scene';
 import { mapSiteDetails } from '@server/models/Site';
@@ -24,6 +25,7 @@ siteRoutes.get('/:id', async (req, res, next) => {
     ]);
     const details = mapSiteDetails(site, media ?? undefined);
     details.seasons = years.map((seasonNumber) => ({ seasonNumber }));
+    details.stashDb = await stashDbProfile('studio', details.name);
     return res.status(200).json(details);
   } catch (e) {
     logger.debug('Something went wrong retrieving site', {

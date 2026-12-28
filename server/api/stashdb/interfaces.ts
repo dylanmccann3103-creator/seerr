@@ -12,3 +12,17 @@ export interface StashDbScene {
   release_date: string | null;
   studio: StashDbStudio | null;
 }
+
+export interface StashDbStudio {
+  id: string;
+  name: string;
+  images?: { url: string }[];
+  urls?: { url: string }[];
+}
+
+export interface StashDbPerformer extends StashDbStudio {
+  birth_date?: string | null;
+  country?: string | null;
+  height?: number | null;
+  career_start_year?: number | null;
+}

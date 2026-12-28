@@ -1,4 +1,5 @@
 import type { TpdbPerformer } from '@server/api/tpdb/interfaces';
+import type { StashDbProfile } from '@server/lib/stashDbProfile';
 
 // Defensive cap: TPDB doesn't paginate embedded arrays.
 const MAX_ALIASES = 20;
@@ -11,6 +12,7 @@ const numericId = (id?: number): number => id ?? 0;
 // Performers are browse-only in this app (no local Media row, no requests),
 // so unlike Scene/Site there is no `mediaInfo`/`Media` parameter here.
 export interface PerformerDetails {
+  stashDb?: StashDbProfile;
   id: number;
   uuid: string;
   slug?: string;
